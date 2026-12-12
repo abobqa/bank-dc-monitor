@@ -8,6 +8,9 @@ from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse,
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from fastapi.exceptions import RequestValidationError
+from cryptography.fernet import InvalidToken
 from sqlalchemy import or_, asc, desc
 from sqlalchemy.exc import SQLAlchemyError
 from .db import *
@@ -20,7 +23,7 @@ from . import kv
 async def lifespan(app):
     initialize()
     with Session() as db:
-        snapshot(db)
+        retention(db,'system'); db.commit(); snapshot(db)
     yield
 
 app=FastAPI(title='Мониторинг ЦОД банка', lifespan=lifespan)
@@ -62,7 +65,7 @@ def finish(db,request,user,action,details,url,update=True):
     if update: snapshot(db)
     return redirect(request,url,'Операция выполнена успешно.')
 
-@app.exception_handler(HTTPException)
+@app.exception_handler(StarletteHTTPException)
 async def http_error(request,exc):
     if request.url.path.startswith('/api/'): return JSONResponse({'detail':exc.detail},status_code=exc.status_code)
     if exc.status_code==401: return RedirectResponse('/login',303)
@@ -73,6 +76,14 @@ async def http_error(request,exc):
 @app.exception_handler(ValueError)
 async def value_error(request,exc):
     return await http_error(request,HTTPException(400,str(exc)))
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request,exc):
+    return await http_error(request,HTTPException(422,'Проверьте обязательные поля и формат введённых данных.'))
+
+@app.exception_handler(InvalidToken)
+async def invalid_backup(request,exc):
+    return await http_error(request,HTTPException(400,'Не удалось расшифровать резервную копию.'))
 
 @app.exception_handler(SQLAlchemyError)
 async def db_error(request,exc):
@@ -248,11 +259,11 @@ def audit(request:Request,q:str='',db=Depends(get_db)):
     return render(request,db,'audit.html',items=query.order_by(Audit.id.desc()).all(),q=q)
 
 @app.get('/report.csv')
-def report(request:Request,db=Depends(get_db)):
-    require(request,db); m=metrics(db); out=io.StringIO(); w=csv.writer(out,delimiter=';'); w.writerow(['Показатель','Значение']);
+def report(request:Request,days:int=30,zone:str='',db=Depends(get_db)):
+    require(request,db); m=metrics(db,min(365,max(1,days)),zone); out=io.StringIO(); w=csv.writer(out,delimiter=';'); w.writerow(['Показатель','Значение']);
     for k in ('total','it','cooling','other','pue','peak','cost','co2','index','volume','duplicate_pct','dark_pct','candidate_bytes','energy_saving','saving_cost','storage_energy','storage_saving'): w.writerow([k,m[k]])
     return StreamingResponse(iter(['\ufeff'+out.getvalue()]),media_type='text/csv',headers={'Content-Disposition':'attachment; filename=dc_report.csv'})
 
 @app.get('/about')
 def about(request:Request,db=Depends(get_db)):
-    require(request,db); return render(request,db,'about.html')
+    require(request,db); return render(request,db,'about.html',**{k:os.getenv(k.upper(),v) for k,v in {'author_name':'Указать ФИО','author_group':'Указать группу','author_email':'Указать email','author_experience':'Указать опыт работы','author_dates':'Указать фактический период разработки'}.items()})

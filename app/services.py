@@ -35,12 +35,12 @@ def import_readings(db, source):
 def inventory(db):
     count=0
     for p in sorted(SOURCE.rglob('*')):
-        if not p.is_file() or p.is_symlink() or p.name=='telemetry.csv': continue
+        if not p.is_file() or p.is_symlink() or p.name=='telemetry.csv' or not p.resolve().is_relative_to(SOURCE.resolve()): continue
         name=p.relative_to(SOURCE).as_posix()
         if len(name)>200: continue
         st=p.stat()
         def stamp(v): return datetime.fromtimestamp(v,timezone.utc).replace(tzinfo=None,microsecond=0).isoformat(sep=' ')
-        checksum=hashlib.sha256(p.read_bytes()).hexdigest()
+        with p.open('rb') as f: checksum=hashlib.file_digest(f,'sha256').hexdigest()
         # чтение для расчёта хеша не считается пользовательским обращением
         os.utime(p,ns=(st.st_atime_ns,st.st_mtime_ns))
         row=db.query(Asset).filter_by(name=name).first()
@@ -55,7 +55,7 @@ def inventory(db):
 
 
 def age(value):
-    return max(0,(datetime.utcnow()-datetime.fromisoformat(value)).days)
+    return max(0,(datetime.now(timezone.utc).replace(tzinfo=None)-datetime.fromisoformat(value)).days)
 
 
 def retention(db,actor):
@@ -67,7 +67,7 @@ def retention(db,actor):
 
 
 def metrics(db,days=30,zone=''):
-    s=settings(db); cutoff=(datetime.utcnow()-timedelta(days=days)).isoformat(sep=' ')
+    s=settings(db); cutoff=(datetime.now(timezone.utc).replace(tzinfo=None,minute=0,second=0,microsecond=0)-timedelta(days=days)).isoformat(sep=' ')
     q=db.query(Reading).filter(Reading.ts>=cutoff)
     if zone: q=q.filter_by(zone=zone)
     readings=q.order_by(Reading.ts).all()
@@ -102,7 +102,7 @@ def metrics(db,days=30,zone=''):
 
 
 def snapshot(db):
-    m=metrics(db); data={k:m[k] for k in ('index','total','pue','volume','duplicate_pct','dark_pct')}; data['ts']=now(); kv.put('snapshot:'+data['ts'],data); return data
+    m=metrics(db); data={k:m[k] for k in ('index','total','pue','volume','duplicate_pct','dark_pct')}; data['ts']=datetime.now(timezone.utc).replace(tzinfo=None).isoformat(sep=' ',timespec='microseconds'); kv.put('snapshot:'+data['ts'],data); return data
 
 MODELS=[Asset,Reading,Setting,User,Audit]
 
@@ -139,7 +139,7 @@ def create_backup(db,kind):
         for table,items in current.items():
             key='key' if table=='settings' else 'id'; old={str(x[key]):x for x in base[table]}; new={str(x[key]):x for x in items}
             payload[table]={'changed':[x for k,x in new.items() if old.get(k)!=x],'removed':list(old.keys()-new.keys())}
-    name=secrets.token_hex(12); raw=CIPHER.encrypt(zlib.compress(json.dumps(payload,ensure_ascii=False).encode())); meta={'name':name,'ts':datetime.utcnow().isoformat(timespec='microseconds'),'type':kind,'parent':parent,'sha256':digest(raw),'size':len(raw)}
+    name=secrets.token_hex(12); raw=CIPHER.encrypt(zlib.compress(json.dumps(payload,ensure_ascii=False).encode())); meta={'name':name,'ts':datetime.now(timezone.utc).replace(tzinfo=None).isoformat(timespec='microseconds'),'type':kind,'parent':parent,'sha256':digest(raw),'size':len(raw)}
     (BACKUPS/(name+'.bin')).write_bytes(raw); (BACKUPS/(name+'.json')).write_text(json.dumps(meta,ensure_ascii=False)); return meta
 
 def restore_backup(db,name):

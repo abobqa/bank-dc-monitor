@@ -1,0 +1,5 @@
+.......                                                                  [100%]
+7 passed in 3.31s
+Alembic upgrade head + alembic check (SQLite): no new upgrade operations detected.
+PostgreSQL/Redis/Docker integration: not run, services unavailable in preparation environment.
+Browser preview: Chromium rendered HTML from authenticated TestClient responses with actual CSS/JS embedded (direct loopback navigation blocked by environment).

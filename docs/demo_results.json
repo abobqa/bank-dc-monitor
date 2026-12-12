@@ -1,0 +1,19 @@
+{
+  "readings": 2160,
+  "total": 169385.01,
+  "it": 107560.17,
+  "cooling": 46748.84,
+  "other": 15076.0,
+  "pue": 1.575,
+  "cost": 1270387.6,
+  "co2": 67754.01,
+  "index": 71.25,
+  "peak": 294.59,
+  "energy_saving": 8044.76,
+  "saving_cost": 60335.69,
+  "assets": 18,
+  "volume": 9788048,
+  "duplicate_pct": 20.23,
+  "dark_pct": 36.28,
+  "candidate_bytes": 5531048
+}

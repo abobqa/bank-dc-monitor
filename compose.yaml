@@ -28,6 +28,11 @@ services:
       DATABASE_URL: postgresql+psycopg://dc:${POSTGRES_PASSWORD:-dc_local_password}@postgres:5432/dc_monitor
       REDIS_URL: redis://redis:6379/0
       DC_RUNTIME: /data
+      AUTHOR_NAME: ${AUTHOR_NAME:-Указать ФИО}
+      AUTHOR_GROUP: ${AUTHOR_GROUP:-Указать группу}
+      AUTHOR_EMAIL: ${AUTHOR_EMAIL:-Указать email}
+      AUTHOR_EXPERIENCE: ${AUTHOR_EXPERIENCE:-Указать опыт работы}
+      AUTHOR_DATES: ${AUTHOR_DATES:-Указать фактические даты}
     ports:
       - '127.0.0.1:8000:8000'
     volumes:
