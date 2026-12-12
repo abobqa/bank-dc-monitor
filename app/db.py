@@ -1,7 +1,7 @@
 import os
 from pathlib import Path
 from datetime import datetime, timezone
-from sqlalchemy import create_engine, String, Integer, Float, Text, UniqueConstraint
+from sqlalchemy import create_engine, String, Integer, BigInteger, Float, Text, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 ROOT = Path(os.environ.get('DC_RUNTIME', Path(__file__).resolve().parents[1] / 'runtime')).resolve()
@@ -10,7 +10,8 @@ SOURCE = ROOT / 'source'
 SOURCE.mkdir(exist_ok=True)
 BACKUPS = ROOT / 'backups'
 BACKUPS.mkdir(exist_ok=True)
-engine = create_engine(f'sqlite:///{ROOT / "monitor.db"}', connect_args={'check_same_thread': False})
+DATABASE_URL = os.getenv("DATABASE_URL", "postgresql+psycopg://dc:dc_local_password@localhost:5432/dc_monitor")
+engine = create_engine(DATABASE_URL, pool_pre_ping=True, **({"connect_args": {"check_same_thread": False}} if DATABASE_URL.startswith("sqlite") else {}))
 Session = sessionmaker(bind=engine, expire_on_commit=False)
 
 def now():
@@ -31,7 +32,7 @@ class Asset(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(200), unique=True)
     category: Mapped[str] = mapped_column(String(40))
-    size: Mapped[int] = mapped_column(Integer)
+    size: Mapped[int] = mapped_column(BigInteger)
     owner: Mapped[str] = mapped_column(String(100))
     created: Mapped[str] = mapped_column(String(30))
     modified: Mapped[str] = mapped_column(String(30))

@@ -1,0 +1,41 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: dc_monitor
+      POSTGRES_USER: dc
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dc_local_password}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U dc -d dc_monitor']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    command: [redis-server, --appendonly, 'yes']
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  web:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg://dc:${POSTGRES_PASSWORD:-dc_local_password}@postgres:5432/dc_monitor
+      REDIS_URL: redis://redis:6379/0
+      DC_RUNTIME: /data
+    ports:
+      - '127.0.0.1:8000:8000'
+    volumes:
+      - runtime:/data
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+volumes:
+  pgdata:
+  redisdata:
+  runtime:
