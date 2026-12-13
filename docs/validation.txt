@@ -3,3 +3,5 @@
 Alembic upgrade head + alembic check (SQLite): no new upgrade operations detected.
 PostgreSQL/Redis/Docker integration: not run, services unavailable in preparation environment.
 Browser preview: Chromium rendered HTML from authenticated TestClient responses with actual CSS/JS embedded (direct loopback navigation blocked by environment).
+
+Local mode revision: bash -n setup_local.sh; python -m py_compile run_local.py; python -m pytest -q: 10 passed (7 app tests on SQLite + 3 launcher helper tests on Linux). Native PostgreSQL/Redis integration and Conda installation on macOS Ventura not executed. Docker deployment unchanged.
