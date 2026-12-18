@@ -93,4 +93,3 @@ git branch -M main
 git push -u origin main
 ```
 
-Публикация не выполнена автоматически: нужен ваш аккаунт. Не добавляйте `.env`, runtime и ключи в Git.
