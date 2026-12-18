@@ -1,1 +1,97 @@
-{% extends 'base.html' %}{% block content %}<div class="heading"><div><div class="eyebrow">ОЦЕНКА ЭКОЛОГИЧНОСТИ</div><h1>Экология данных</h1><p>Избыточность, актуальность, качество и оценочная стоимость хранения.</p></div><a class="button" href="/report.csv">Выгрузить CSV</a></div><div class="kpis">{% for label,val in [('Объектов',m.assets),('Пользователей',m.users),('Индекс, /100',m.index),('Дубликаты, %',m.duplicate_pct),('Тёмные данные, %',m.dark_pct),('Некачественные записи, %',m.bad_pct)] %}<div class="kpi"><small>{{label}}</small><div class="metric">{{val|number}}</div></div>{% endfor %}</div><div class="two"><section class="panel"><h2>Объём по категориям</h2><p>Общий объём: <strong>{{m.volume|bytes}}</strong></p>{% for cat,size in m.category.items() %}<div class="barrow"><div><span>{{categories[cat]}}</span><strong>{{size|bytes}}</strong></div><div class="track"><div style="width:{{100*size/m.volume if m.volume else 0}}%"></div></div></div>{% endfor %}</section><section class="panel"><h2>Актуальность и избыточность</h2><dl><dt>Резервные копии</dt><dd>{{m.backup_pct}} %</dd><dt>Превышение срока хранения</dt><dd>{{m.expired_pct}} %</dd><dt>Средний возраст</dt><dd>{{m.mean_age}} сут.</dd><dt>Максимальный возраст</dt><dd>{{m.max_age}} сут.</dd><dt>Энергия хранения в месяц</dt><dd>{{m.storage_energy}} кВт·ч</dd><dt>Стоимость хранения в месяц</dt><dd>{{m.storage_cost}} ₽</dd></dl></section></div><section class="panel"><h2>Методика интегрального индекса</h2><p>Индекс = 100 × (1 − (0,50 × доля не-ИТ энергии + 0,25 × доля дубликатов + 0,15 × доля тёмных данных + 0,10 × доля некачественных записей)).</p><p class="muted">Веса предложены для учебного проекта: приоритет отдан инфраструктурным потерям. Индекс не является нормативным показателем. Доли вычисляются от объёма, кроме качества (от количества записей).</p></section><section class="panel"><h2>Кандидаты на оптимизацию</h2><p>Совокупный потенциально высвобождаемый объём: <strong>{{m.candidate_bytes|bytes}}</strong>. Оценочная экономия хранения: {{m.storage_saving}} кВт·ч/мес. и {{m.storage_cost_saving}} ₽/мес.</p><p class="hint">Кандидаты не удаляются автоматически. Для банковского ЦОД требуется проверка обязательных сроков хранения, резервирования и согласование.</p><div class="table-wrap"><table><thead><tr><th>Объект</th><th>Причина</th><th>Размер</th><th>Статус</th></tr></thead><tbody>{% for a in m.candidates %}<tr><td>{{a.name}}</td><td>{{a.reason}}</td><td>{{a.size|bytes}}</td><td>{{'Архив' if a.status=='archived' else 'Активен'}}</td></tr>{% else %}<tr><td colspan="4">Кандидатов нет</td></tr>{% endfor %}</tbody></table></div></section>{% endblock %}
+{% extends 'base.html' %}
+
+{% block content %}
+    <div class="heading">
+        <div>
+            <div class="eyebrow">ОЦЕНКА ЭКОЛОГИЧНОСТИ</div>
+            <h1>Экология данных</h1>
+            <p>Избыточность, актуальность, качество и оценочная стоимость хранения.</p>
+        </div>
+        <a class="button" href="/report.csv">Выгрузить CSV</a>
+    </div>
+    <div class="kpis">
+        {% for label, val in [
+            ('Объектов', m.assets),
+            ('Пользователей', m.users),
+            ('Индекс, /100', m.index),
+            ('Дубликаты, %', m.duplicate_pct),
+            ('Тёмные данные, %', m.dark_pct),
+            ('Некачественные записи, %', m.bad_pct)
+        ] %}
+            <div class="kpi">
+                <small>{{ label }}</small>
+                <div class="metric">{{ val | number }}</div>
+            </div>
+        {% endfor %}
+    </div>
+    <div class="two">
+        <section class="panel">
+            <h2>Объём по категориям</h2>
+            <p>Общий объём: <strong>{{ m.volume | bytes }}</strong></p>
+            {% for cat, size in m.category.items() %}
+                <div class="barrow">
+                    <div>
+                        <span>{{ categories[cat] }}</span>
+                        <strong>{{ size | bytes }}</strong>
+                    </div>
+                    <div class="track">
+                        <div style="width:{{ 100 * size / m.volume if m.volume else 0 }}%"></div>
+                    </div>
+                </div>
+            {% endfor %}
+        </section>
+        <section class="panel">
+            <h2>Актуальность и избыточность</h2>
+            <dl>
+                <dt>Резервные копии</dt>
+                <dd>{{ m.backup_pct }} %</dd>
+                <dt>Превышение срока хранения</dt>
+                <dd>{{ m.expired_pct }} %</dd>
+                <dt>Средний возраст</dt>
+                <dd>{{ m.mean_age }} сут.</dd>
+                <dt>Максимальный возраст</dt>
+                <dd>{{ m.max_age }} сут.</dd>
+                <dt>Энергия хранения в месяц</dt>
+                <dd>{{ m.storage_energy }} кВт·ч</dd>
+                <dt>Стоимость хранения в месяц</dt>
+                <dd>{{ m.storage_cost }} ₽</dd>
+            </dl>
+        </section>
+    </div>
+    <section class="panel">
+        <h2>Методика интегрального индекса</h2>
+        <p>Индекс = 100 × (1 − (0,50 × доля не-ИТ энергии + 0,25 × доля дубликатов + 0,15 × доля тёмных данных + 0,10 × доля некачественных записей)).</p>
+        <p class="muted">Веса предложены для учебного проекта: приоритет отдан инфраструктурным потерям. Индекс не является нормативным показателем. Доли вычисляются от объёма, кроме качества (от количества записей).</p>
+    </section>
+    <section class="panel">
+        <h2>Кандидаты на оптимизацию</h2>
+        <p>Совокупный потенциально высвобождаемый объём: <strong>{{ m.candidate_bytes | bytes }}</strong>. Оценочная экономия хранения: {{ m.storage_saving }} кВт·ч/мес. и {{ m.storage_cost_saving }} ₽/мес.</p>
+        <p class="hint">Кандидаты не удаляются автоматически. Для банковского ЦОД требуется проверка обязательных сроков хранения, резервирования и согласование.</p>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Объект</th>
+                        <th>Причина</th>
+                        <th>Размер</th>
+                        <th>Статус</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for a in m.candidates %}
+                        <tr>
+                            <td>{{ a.name }}</td>
+                            <td>{{ a.reason }}</td>
+                            <td>{{ a.size | bytes }}</td>
+                            <td>{{ 'Архив' if a.status == 'archived' else 'Активен' }}</td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="4">Кандидатов нет</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endblock %}

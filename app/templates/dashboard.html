@@ -1,8 +1,158 @@
-{% extends 'base.html' %}{% block title %}Обзор ЦОД{% endblock %}{% block content %}<div class="heading"><div><div class="eyebrow">ЭНЕРГОЭФФЕКТИВНОСТЬ</div><h1>Обзор центра обработки данных</h1><p>Потребление энергии, эффективность инфраструктуры и экологические показатели.</p></div><a class="button" href="/report.csv?days={{days}}&amp;zone={{zone|urlencode}}">Выгрузить отчёт CSV</a></div>
-<form class="filters" method="get"><label>Период<select name="days">{% for d in [1,7,30,90] %}<option value="{{d}}" {% if days==d %}selected{% endif %}>{{d}} сут.</option>{% endfor %}</select></label><label>Зона<select name="zone"><option value="">Все зоны</option>{% for z in zones %}<option {% if zone==z %}selected{% endif %}>{{z}}</option>{% endfor %}</select></label><button class="primary">Применить</button><span class="muted">{{m.readings}} измерений</span></form>
-<div class="kpis">{% for label,value,unit,desc in [('Энергопотребление',m.total,'кВт·ч','За выбранный период'),('PUE периода',m.pue,'','Цель ≤ '+m.settings.pue_target),('Стоимость энергии',m.cost,'₽','По заданному тарифу'),('Выбросы CO₂e',m.co2,'кг','Расчётная оценка'),('Индекс экологичности',m.index,'/ 100','Учебный интегральный индекс'),('Пиковая мощность',m.peak,'кВт','Суммарно по выбранным зонам')] %}<div class="kpi"><small>{{label}}</small><div class="metric">{{value|number}} <span>{{unit}}</span></div><div class="muted">{{desc}}</div></div>{% endfor %}</div>
-<div class="two"><section class="panel"><h2>Динамика потребления</h2><p class="muted">Сумма за сутки, кВт·ч (крайние даты могут быть неполными)</p><div class="chart" data-chart='{{m.daily|tojson}}' data-key="total"></div></section><section class="panel"><h2>Структура энергопотребления</h2><p class="muted">Распределение за период</p>{% for name,val in [('ИТ-оборудование',m.it),('Охлаждение',m.cooling),('Прочая инфраструктура',m.other)] %}<div class="barrow"><div><span>{{name}}</span><strong>{{val|number}} кВт·ч</strong></div><div class="track"><div style="width:{{100*val/m.total if m.total else 0}}%"></div></div></div>{% endfor %}</section></div>
-<div class="two"><section class="panel"><h2>Динамика PUE</h2><p class="muted">Отношение полной энергии к энергии ИТ за сутки</p><div class="chart" data-chart='{{m.daily|tojson}}' data-key="pue" data-target="{{m.settings.pue_target}}"></div></section><section class="panel"><h2>Потенциал оптимизации</h2><p>При достижении целевого PUE {{m.settings.pue_target}} с неизменной ИТ-нагрузкой.</p><div class="metric">{{m.energy_saving|number}} <span>кВт·ч</span></div><p>Оценочная экономия: <strong>{{m.saving_cost|number}} ₽</strong></p><p class="hint">Сценарная оценка, не гарантированная экономия. Не снижайте резервирование банковских сервисов без согласования.</p><a href="/ecology">Анализ избыточности данных →</a></section></div>
-<section class="panel"><h2>Энергопотребление по зонам</h2><div class="table-wrap"><table><thead><tr><th>Зона</th><th>ИТ, кВт·ч</th><th>Охлаждение, кВт·ч</th><th>Всего, кВт·ч</th><th>pPUE</th></tr></thead><tbody>{% for z in m.zones %}<tr><td>{{z.name}}</td><td>{{z.it|number}}</td><td>{{z.cooling|number}}</td><td>{{z.total|number}}</td><td>{{z.pue|number}}</td></tr>{% else %}<tr><td colspan="5">Нет показаний</td></tr>{% endfor %}</tbody></table></div></section>
-<section class="panel"><h2>Отклонения от порогов</h2><p class="muted">{{m.alert_count}} превышений порога PUE по зонам; {{m.peak_events}} интервалов выше порога мощности. Показаны последние 100 отклонений.</p><div class="table-wrap compact"><table><thead><tr><th>Время (UTC)</th><th>Зона</th><th>pPUE</th><th>Мощность, кВт</th></tr></thead><tbody>{% for a in m.alerts %}<tr><td>{{a.ts}}</td><td>{{a.zone}}</td><td><span class="warning">{{a.pue}}</span></td><td>{{a.kw}}</td></tr>{% else %}<tr><td colspan="4">Нет отклонений.</td></tr>{% endfor %}</tbody></table></div></section>
-<section class="panel"><h2>История индекса экологичности</h2><p class="muted">Хранилище снимков: {{storage_mode}}. Снимки после запуска и изменений.</p><div class="chart" data-chart='{{snapshots|tojson}}' data-key="index" data-label="ts"></div></section>{% endblock %}
+{% extends 'base.html' %}
+
+{% block title %}Обзор ЦОД{% endblock %}
+
+{% block content %}
+    <div class="heading">
+        <div>
+            <div class="eyebrow">ЭНЕРГОЭФФЕКТИВНОСТЬ</div>
+            <h1>Обзор центра обработки данных</h1>
+            <p>Потребление энергии, эффективность инфраструктуры и экологические показатели.</p>
+        </div>
+        <a class="button" href="/report.csv?days={{ days }}&amp;zone={{ zone | urlencode }}">Выгрузить отчёт CSV</a>
+    </div>
+    <form class="filters" method="get">
+        <label>
+            Период
+            <select name="days">
+                {% for d in [1, 7, 30, 90] %}
+                    <option value="{{ d }}" {% if days == d %}selected{% endif %}>{{ d }} сут.</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>
+            Зона
+            <select name="zone">
+                <option value="">Все зоны</option>
+                {% for z in zones %}
+                    <option {% if zone == z %}selected{% endif %}>{{ z }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <button class="primary">Применить</button>
+        <span class="muted">{{ m.readings }} измерений</span>
+    </form>
+    <div class="kpis">
+        {% for label, value, unit, desc in [
+            ('Энергопотребление', m.total, 'кВт·ч', 'За выбранный период'),
+            ('PUE периода', m.pue, '', 'Цель ≤ ' + m.settings.pue_target),
+            ('Стоимость энергии', m.cost, '₽', 'По заданному тарифу'),
+            ('Выбросы CO₂e', m.co2, 'кг', 'Расчётная оценка'),
+            ('Индекс экологичности', m.index, '/ 100', 'Учебный интегральный индекс'),
+            ('Пиковая мощность', m.peak, 'кВт', 'Суммарно по выбранным зонам')
+        ] %}
+            <div class="kpi">
+                <small>{{ label }}</small>
+                <div class="metric">{{ value | number }} <span>{{ unit }}</span></div>
+                <div class="muted">{{ desc }}</div>
+            </div>
+        {% endfor %}
+    </div>
+    <div class="two">
+        <section class="panel">
+            <h2>Динамика потребления</h2>
+            <p class="muted">Сумма за сутки, кВт·ч (крайние даты могут быть неполными)</p>
+            <div class="chart" data-chart='{{ m.daily | tojson }}' data-key="total"></div>
+        </section>
+        <section class="panel">
+            <h2>Структура энергопотребления</h2>
+            <p class="muted">Распределение за период</p>
+            {% for name, val in [
+                ('ИТ-оборудование', m.it),
+                ('Охлаждение', m.cooling),
+                ('Прочая инфраструктура', m.other)
+            ] %}
+                <div class="barrow">
+                    <div>
+                        <span>{{ name }}</span>
+                        <strong>{{ val | number }} кВт·ч</strong>
+                    </div>
+                    <div class="track">
+                        <div style="width:{{ 100 * val / m.total if m.total else 0 }}%"></div>
+                    </div>
+                </div>
+            {% endfor %}
+        </section>
+    </div>
+    <div class="two">
+        <section class="panel">
+            <h2>Динамика PUE</h2>
+            <p class="muted">Отношение полной энергии к энергии ИТ за сутки</p>
+            <div class="chart" data-chart='{{ m.daily | tojson }}' data-key="pue" data-target="{{ m.settings.pue_target }}"></div>
+        </section>
+        <section class="panel">
+            <h2>Потенциал оптимизации</h2>
+            <p>При достижении целевого PUE {{ m.settings.pue_target }} с неизменной ИТ-нагрузкой.</p>
+            <div class="metric">{{ m.energy_saving | number }} <span>кВт·ч</span></div>
+            <p>Оценочная экономия: <strong>{{ m.saving_cost | number }} ₽</strong></p>
+            <p class="hint">Сценарная оценка, не гарантированная экономия. Не снижайте резервирование банковских сервисов без согласования.</p>
+            <a href="/ecology">Анализ избыточности данных →</a>
+        </section>
+    </div>
+    <section class="panel">
+        <h2>Энергопотребление по зонам</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Зона</th>
+                        <th>ИТ, кВт·ч</th>
+                        <th>Охлаждение, кВт·ч</th>
+                        <th>Всего, кВт·ч</th>
+                        <th>pPUE</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for z in m.zones %}
+                        <tr>
+                            <td>{{ z.name }}</td>
+                            <td>{{ z.it | number }}</td>
+                            <td>{{ z.cooling | number }}</td>
+                            <td>{{ z.total | number }}</td>
+                            <td>{{ z.pue | number }}</td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="5">Нет показаний</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <section class="panel">
+        <h2>Отклонения от порогов</h2>
+        <p class="muted">{{ m.alert_count }} превышений порога PUE по зонам; {{ m.peak_events }} интервалов выше порога мощности. Показаны последние 100 отклонений.</p>
+        <div class="table-wrap compact">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Время (UTC)</th>
+                        <th>Зона</th>
+                        <th>pPUE</th>
+                        <th>Мощность, кВт</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for a in m.alerts %}
+                        <tr>
+                            <td>{{ a.ts }}</td>
+                            <td>{{ a.zone }}</td>
+                            <td><span class="warning">{{ a.pue }}</span></td>
+                            <td>{{ a.kw }}</td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="4">Нет отклонений.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <section class="panel">
+        <h2>История индекса экологичности</h2>
+        <p class="muted">Хранилище снимков: {{ storage_mode }}. Снимки после запуска и изменений.</p>
+        <div class="chart" data-chart='{{ snapshots | tojson }}' data-key="index" data-label="ts"></div>
+    </section>
+{% endblock %}

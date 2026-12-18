@@ -1,3 +1,64 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{% block title %}Мониторинг ЦОД{% endblock %}</title><link rel="stylesheet" href="/static/style.css"></head><body>
-{% if user %}<aside class="sidebar"><div class="brand"><div class="brand-mark">DC</div><div>Энергомонитор<small>Банковский ЦОД</small></div></div><div class="nav-label">МОНИТОРИНГ</div><nav>{% for href,label in [('/', 'Обзор'),('/telemetry','Телеметрия'),('/assets','Каталог данных'),('/ecology','Экология данных')] %}<a class="{% if request.url.path==href %}active{% endif %}" href="{{href}}">{{label}}</a>{% endfor %}<div class="nav-label">УПРАВЛЕНИЕ</div>{% if user.role in ['admin','engineer'] %}<a href="/settings" class="{% if request.url.path=='/settings' %}active{% endif %}">Настройки</a>{% endif %}{% if user.role=='admin' %}<a href="/backups" class="{% if request.url.path=='/backups' %}active{% endif %}">Резервные копии</a><a href="/users" class="{% if request.url.path=='/users' %}active{% endif %}">Пользователи</a>{% endif %}<a href="/audit" class="{% if request.url.path=='/audit' %}active{% endif %}">Журнал операций</a><a href="/about" class="{% if request.url.path=='/about' %}active{% endif %}">Об авторе</a></nav><div class="profile"><strong>{{user.username}}</strong><small>{{roles[user.role]}}</small><form method="post" action="/logout"><input type="hidden" name="token" value="{{csrf}}"><button class="ghost">Выйти</button></form></div></aside>{% endif %}
-<main class="{% if not user %}auth-main{% endif %}">{% if user %}<header class="topbar"><span>Инфраструктура / ЦОД</span><span class="demo"><i></i> Учебная модель · UTC</span></header>{% endif %}<div class="content">{% if message %}<div class="notice" role="status">{{message}}</div>{% endif %}{% block content %}{% endblock %}</div></main><script src="/static/app.js" defer></script></body></html>
+<!doctype html>
+<html lang="ru">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>{% block title %}Мониторинг ЦОД{% endblock %}</title>
+        <link rel="stylesheet" href="/static/style.css">
+    </head>
+    <body>
+        {% if user %}
+            <aside class="sidebar">
+                <div class="brand">
+                    <div class="brand-mark">DC</div>
+                    <div>Энергомонитор<small>Банковский ЦОД</small></div>
+                </div>
+                <div class="nav-label">МОНИТОРИНГ</div>
+                <nav>
+                    {% for href, label in [
+                        ('/', 'Обзор'),
+                        ('/telemetry', 'Телеметрия'),
+                        ('/assets', 'Каталог данных'),
+                        ('/ecology', 'Экология данных')
+                    ] %}
+                        <a class="{% if request.url.path == href %}active{% endif %}" href="{{ href }}">{{ label }}</a>
+                    {% endfor %}
+                    <div class="nav-label">УПРАВЛЕНИЕ</div>
+                    {% if user.role in ['admin', 'engineer'] %}
+                        <a href="/settings" class="{% if request.url.path == '/settings' %}active{% endif %}">Настройки</a>
+                    {% endif %}
+                    {% if user.role == 'admin' %}
+                        <a href="/backups" class="{% if request.url.path == '/backups' %}active{% endif %}">Резервные копии</a>
+                        <a href="/users" class="{% if request.url.path == '/users' %}active{% endif %}">Пользователи</a>
+                    {% endif %}
+                    <a href="/audit" class="{% if request.url.path == '/audit' %}active{% endif %}">Журнал операций</a>
+                    <a href="/about" class="{% if request.url.path == '/about' %}active{% endif %}">Об авторе</a>
+                </nav>
+                <div class="profile">
+                    <strong>{{ user.username }}</strong>
+                    <small>{{ roles[user.role] }}</small>
+                    <form method="post" action="/logout">
+                        <input type="hidden" name="token" value="{{ csrf }}">
+                        <button class="ghost">Выйти</button>
+                    </form>
+                </div>
+            </aside>
+        {% endif %}
+        <main class="{% if not user %}auth-main{% endif %}">
+            {% if user %}
+                <header class="topbar">
+                    <span>Инфраструктура / ЦОД</span>
+                    <span class="demo"><i></i> Учебная модель · UTC</span>
+                </header>
+            {% endif %}
+            <div class="content">
+                {% if message %}
+                    <div class="notice" role="status">{{ message }}</div>
+                {% endif %}
+                {% block content %}
+                {% endblock %}
+            </div>
+        </main>
+        <script src="/static/app.js" defer></script>
+    </body>
+</html>

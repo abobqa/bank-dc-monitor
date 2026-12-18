@@ -1,1 +1,89 @@
-{% extends 'base.html' %}{% block content %}<div class="heading"><div><div class="eyebrow">МОНИТОРИНГ</div><h1>Телеметрия</h1><p>Интервальные измерения мощности по залам ЦОД. Время UTC.</p></div></div>{% if user.role in ['admin','engineer'] %}<section class="panel"><h2>Импорт показаний CSV</h2><p class="muted">Столбцы: ts, zone, it, cooling, other, load, duration. Мощность в кВт, длительность в часах, загрузка в %.</p><form method="post" action="/telemetry/import" enctype="multipart/form-data" class="filters"><input type="hidden" name="token" value="{{csrf}}"><input type="file" name="file" accept=".csv" required><button class="primary">Импортировать</button></form></section>{% endif %}<form class="filters"><label>Зона<select name="zone"><option value="">Все</option>{% for z in zones %}<option {% if zone==z %}selected{% endif %}>{{z}}</option>{% endfor %}</select></label><label>Дата / время<input name="q" value="{{q}}" placeholder="2026-12-01"></label><button class="primary">Найти</button></form><section class="panel"><h2>Показания <small>{{total}} записей</small></h2><div class="table-wrap"><table><thead><tr>{% for label in ['Время','Зона','ИТ, кВт','Охлаждение, кВт','Прочее, кВт','Загрузка, %','Интервал, ч','pPUE'] %}<th>{{label}}</th>{% endfor %}</tr></thead><tbody>{% for r in items %}<tr><td>{{r.ts}}</td><td>{{r.zone}}</td><td>{{r.it|number}}</td><td>{{r.cooling|number}}</td><td>{{r.other|number}}</td><td>{{r.load|number}}</td><td>{{r.duration}}</td><td>{{((r.it+r.cooling+r.other)/r.it)|number}}</td></tr>{% else %}<tr><td colspan="8">Записи не найдены.</td></tr>{% endfor %}</tbody></table></div><div class="pagination">{% if page>1 %}<a href="?page={{page-1}}&zone={{zone|urlencode}}&q={{q|urlencode}}">← Назад</a>{% endif %} Страница {{page}} из {{pages}} {% if page<pages %}<a href="?page={{page+1}}&zone={{zone|urlencode}}&q={{q|urlencode}}">Далее →</a>{% endif %}</div></section>{% endblock %}
+{% extends 'base.html' %}
+
+{% block content %}
+    <div class="heading">
+        <div>
+            <div class="eyebrow">МОНИТОРИНГ</div>
+            <h1>Телеметрия</h1>
+            <p>Интервальные измерения мощности по залам ЦОД. Время UTC.</p>
+        </div>
+    </div>
+    {% if user.role in ['admin', 'engineer'] %}
+        <section class="panel">
+            <h2>Импорт показаний CSV</h2>
+            <p class="muted">Столбцы: ts, zone, it, cooling, other, load, duration. Мощность в кВт, длительность в часах, загрузка в %.</p>
+            <form method="post" action="/telemetry/import" enctype="multipart/form-data" class="filters">
+                <input type="hidden" name="token" value="{{ csrf }}">
+                <input type="file" name="file" accept=".csv" required>
+                <button class="primary">Импортировать</button>
+            </form>
+        </section>
+    {% endif %}
+    <form class="filters">
+        <label>
+            Зона
+            <select name="zone">
+                <option value="">Все</option>
+                {% for z in zones %}
+                    <option {% if zone == z %}selected{% endif %}>{{ z }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>
+            Дата / время
+            <input name="q" value="{{ q }}" placeholder="2026-12-01">
+        </label>
+        <button class="primary">Найти</button>
+    </form>
+    <section class="panel">
+        <h2>Показания <small>{{ total }} записей</small></h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        {% for label in [
+                            'Время',
+                            'Зона',
+                            'ИТ, кВт',
+                            'Охлаждение, кВт',
+                            'Прочее, кВт',
+                            'Загрузка, %',
+                            'Интервал, ч',
+                            'pPUE'
+                        ] %}
+                            <th>{{ label }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in items %}
+                        <tr>
+                            <td>{{ r.ts }}</td>
+                            <td>{{ r.zone }}</td>
+                            <td>{{ r.it | number }}</td>
+                            <td>{{ r.cooling | number }}</td>
+                            <td>{{ r.other | number }}</td>
+                            <td>{{ r.load | number }}</td>
+                            <td>{{ r.duration }}</td>
+                            <td>{{ ((r.it + r.cooling + r.other) / r.it) | number }}</td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="8">Записи не найдены.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="pagination">
+            {% if page > 1 %}
+                <a href="?page={{ page - 1 }}&zone={{ zone | urlencode }}&q={{ q | urlencode }}">← Назад</a>
+            {% endif %}
+
+            Страница {{ page }} из {{ pages }}
+            {% if page < pages %}
+                <a href="?page={{ page + 1 }}&zone={{ zone | urlencode }}&q={{ q | urlencode }}">Далее →</a>
+            {% endif %}
+        </div>
+    </section>
+{% endblock %}

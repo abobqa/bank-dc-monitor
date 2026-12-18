@@ -1,1 +1,40 @@
-{% extends 'base.html' %}{% block content %}<div class="heading"><div><h1>Об авторе и проекте</h1><p>Курсовая работа по дисциплине «Экология данных».</p></div></div><section class="panel narrow"><h2>Система мониторинга энергопотребления центра обработки данных коммерческого банка</h2><dl><dt>Автор</dt><dd>{{author_name|default('Указать ФИО')}}</dd><dt>Группа</dt><dd>{{author_group|default('Указать группу')}}</dd><dt>Учебное заведение</dt><dd>Финансовый университет при Правительстве РФ</dd><dt>Контакты</dt><dd>{{author_email|default('Указать email')}}</dd><dt>Опыт работы</dt><dd>{{author_experience|default('Указать сведения об опыте')}}</dd><dt>Период разработки</dt><dd>{{author_dates|default('Указать даты')}}</dd></dl><h2>Технологии</h2><p>Python, FastAPI, SQLAlchemy, PostgreSQL, Redis, Alembic, Jinja2, Docker Compose.</p><p class="hint">Учебный прототип. Телеметрия смоделирована, банковские данные не используются.</p></section>{% endblock %}
+{% extends 'base.html' %} {% block content %}
+<div class="heading">
+  <div>
+    <h1>Об авторе и проекте</h1>
+    <p>Курсовая работа по дисциплине «Экология данных».</p>
+  </div>
+</div>
+<section class="panel narrow">
+  <h2>
+    Система мониторинга энергопотребления центра обработки данных коммерческого
+    банка
+  </h2>
+  <dl>
+    <dt>Автор</dt>
+    <dd>Спехин Дмитрий Вячеславович</dd>
+    <dt>Группа</dt>
+    <dd>ИД23-1</dd>
+    <dt>Учебное заведение</dt>
+    <dd>Финансовый университет при Правительстве РФ</dd>
+    <dt>Контакты</dt>
+    <dd>233478@edu.fa.ru</dd>
+    <dt>Опыт работы</dt>
+    <dd>
+      Разработка ETL-процессов, обработка и анализ данных с использованием
+      Python и SQL, работа с PostgreSQL, Apache Airflow и Docker
+    </dd>
+    <dt>Период разработки</dt>
+    <dd>12.11.2026 – 18.12.2026</dd>
+  </dl>
+  <h2>Технологии</h2>
+  <p>
+    Python, FastAPI, SQLAlchemy, PostgreSQL, Redis, Alembic, Jinja2, Docker
+    Compose.
+  </p>
+  <p class="hint">
+    Учебный прототип. Телеметрия смоделирована, банковские данные не
+    используются.
+  </p>
+</section>
+{% endblock %}

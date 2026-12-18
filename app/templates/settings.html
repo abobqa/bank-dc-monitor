@@ -1,1 +1,38 @@
-{% extends 'base.html' %}{% block content %}<div class="heading"><div><h1>Настройки мониторинга</h1><p>Удельные показатели и правила хранения. Значения по умолчанию являются учебными допущениями.</p></div></div><section class="panel narrow"><form method="post"><input type="hidden" name="token" value="{{csrf}}"><h2>Энергетические параметры</h2>{% for key,label in [('tariff','Тариф, ₽/кВт·ч'),('carbon','Коэффициент выбросов, кг CO₂e/кВт·ч'),('pue_target','Целевое PUE'),('peak_kw','Порог мощности, кВт'),('storage_kwh','Удельная энергия хранения, кВт·ч/ГБ в месяц'),('storage_cost','Удельная стоимость, ₽/ГБ в месяц'),('dark_days','Порог тёмных данных, дней')] %}<label>{{label}}<input type="number" step="any" min="0" name="{{key}}" value="{{s[key]}}" required></label>{% endfor %}<h2>Сроки хранения, дней</h2>{% for key,label in categories.items() %}<label>{{label}}<input name="retention_{{key}}" type="number" min="1" value="{{s['retention_'+key]}}" required></label>{% endfor %}<button class="primary">Сохранить и проверить сроки</button></form></section>{% endblock %}
+{% extends 'base.html' %}
+
+{% block content %}
+    <div class="heading">
+        <div>
+            <h1>Настройки мониторинга</h1>
+            <p>Удельные показатели и правила хранения. Значения по умолчанию являются учебными допущениями.</p>
+        </div>
+    </div>
+    <section class="panel narrow">
+        <form method="post">
+            <input type="hidden" name="token" value="{{ csrf }}">
+            <h2>Энергетические параметры</h2>
+            {% for key, label in [
+                ('tariff', 'Тариф, ₽/кВт·ч'),
+                ('carbon', 'Коэффициент выбросов, кг CO₂e/кВт·ч'),
+                ('pue_target', 'Целевое PUE'),
+                ('peak_kw', 'Порог мощности, кВт'),
+                ('storage_kwh', 'Удельная энергия хранения, кВт·ч/ГБ в месяц'),
+                ('storage_cost', 'Удельная стоимость, ₽/ГБ в месяц'),
+                ('dark_days', 'Порог тёмных данных, дней')
+            ] %}
+                <label>
+                    {{ label }}
+                    <input type="number" step="any" min="0" name="{{ key }}" value="{{ s[key] }}" required>
+                </label>
+            {% endfor %}
+            <h2>Сроки хранения, дней</h2>
+            {% for key, label in categories.items() %}
+                <label>
+                    {{ label }}
+                    <input name="retention_{{ key }}" type="number" min="1" value="{{ s['retention_' + key] }}" required>
+                </label>
+            {% endfor %}
+            <button class="primary">Сохранить и проверить сроки</button>
+        </form>
+    </section>
+{% endblock %}
